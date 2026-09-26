@@ -1,0 +1,39 @@
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# PyInstaller build artifacts
+build/
+dist/
+build*/
+dist*/
+*.spec
+
+# Output data (không commit data tải về)
+evidence_export_out/
+
+# App config (chứa host/user/pass)
+nvl_exporter.ini
+src/nvl_exporter.ini
+
+# SSL keys (nhạy cảm)
+sslkeys.log
+*.log
+
+# Temp files
+*.part
+*.bad
+*.tmp
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# FFmpeg vendor (large DLLs ~220MB)
+vendor/

@@ -1,0 +1,12 @@
+[settings]
+host = cybercity.example.local
+port = 443
+user = your-username
+password = your-password
+out = D:\OneDrive - NVL\Python\NVLExporterGUI\evidence_export_out
+file_type = video
+workers = 8
+folder_pattern = {yyyy}-{mm}-{dd}/{device_code}_{device_name}
+skip_existing = True
+no_download = False
+

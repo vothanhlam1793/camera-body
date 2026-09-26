@@ -1,0 +1,14 @@
+{
+  "name": "camera-body-mvp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MVP server for browser-based body camera registration and RTSP listing",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "ws": "^8.18.3"
+  }
+}

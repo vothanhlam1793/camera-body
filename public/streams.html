@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Active RTSP Streams</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="panel">
+        <div class="panel-header panel-header-wrap">
+          <div>
+            <p class="eyebrow">Operator Page</p>
+            <h1>Active RTSP streams</h1>
+            <p class="lead small">Refreshes automatically to show which phone sessions are currently active.</p>
+          </div>
+          <div class="actions">
+            <span id="activeBadge" class="badge">0 active</span>
+            <a class="button button-secondary" href="/camera">Open Camera Page</a>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Device ID</th>
+                <th>Name</th>
+                <th>Status</th>
+                <th>RTSP URL</th>
+                <th>Bytes</th>
+                <th>Last Seen</th>
+                <th>Last Error</th>
+              </tr>
+            </thead>
+            <tbody id="streamsTable">
+              <tr>
+                <td colspan="7" class="empty">No streams registered yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script src="/streams.js"></script>
+  </body>
+</html>

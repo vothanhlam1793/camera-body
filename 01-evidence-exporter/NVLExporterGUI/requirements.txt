@@ -1,0 +1,7 @@
+requests==2.33.1
+urllib3==2.6.3
+certifi==2026.2.25
+charset-normalizer==3.4.7
+tkcalendar==1.6.1
+babel==2.18.0
+pyinstaller>=6.20.0
