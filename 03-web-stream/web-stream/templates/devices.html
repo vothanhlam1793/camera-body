@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Danh sach Camera - Web-Stream{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+
+  <!-- Header row -->
+  <div class="flex items-center justify-between mb-5">
+    <h2 class="text-xl font-bold text-gray-100">
+      Danh sach Camera
+      <span class="ml-2 text-sm font-normal text-gray-400">
+        ({{ online|length }} online / {{ offline|length }} offline)
+      </span>
+    </h2>
+    <a href="{{ url_for('devices_refresh') }}"
+       class="text-sm bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg transition">
+      Lam moi
+    </a>
+  </div>
+
+  <!-- Active stream banner -->
+  {% if active %}
+  <div class="mb-5 flex items-center justify-between
+              bg-emerald-900/40 border border-emerald-700 rounded-xl px-4 py-3">
+    <div>
+      <span class="text-emerald-400 font-semibold text-sm">Dang phat:</span>
+      <span class="ml-2 text-white text-sm">{{ active.device_name }}</span>
+      <span class="ml-2 text-gray-400 text-xs">({{ active.device_ip }})</span>
+    </div>
+    <div class="flex gap-2">
+      <a href="{{ url_for('player') }}"
+         class="text-sm bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 rounded-lg transition">
+        Xem
+      </a>
+      <form action="{{ url_for('stop_stream') }}" method="post">
+        <button class="text-sm bg-red-700 hover:bg-red-600 px-3 py-1.5 rounded-lg transition">
+          Dung
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Online cameras -->
+  {% if online %}
+  <div class="mb-6">
+    <h3 class="text-xs uppercase tracking-widest text-emerald-400 mb-2">Online</h3>
+    <div class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-gray-800 text-gray-400 text-xs uppercase">
+            <th class="text-left px-4 py-3">Ten camera</th>
+            <th class="text-left px-4 py-3">IP</th>
+            <th class="text-left px-4 py-3">Code</th>
+            <th class="px-4 py-3"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in online %}
+          <tr class="border-b border-gray-800 last:border-0 hover:bg-gray-800/50 transition">
+            <td class="px-4 py-3 font-medium text-gray-100">{{ dev_name(d) or '(khong ten)' }}</td>
+            <td class="px-4 py-3 text-gray-400 font-mono text-xs">{{ dev_ip(d) }}</td>
+            <td class="px-4 py-3 text-gray-500 font-mono text-xs">{{ dev_code(d) }}</td>
+            <td class="px-4 py-3 text-right">
+              <form action="{{ url_for('play', device_code=dev_code(d)) }}" method="post">
+                {% if active and active.device_code == dev_code(d) %}
+                  <a href="{{ url_for('player') }}"
+                     class="inline-block bg-emerald-600 hover:bg-emerald-500 text-white
+                            text-xs px-3 py-1.5 rounded-lg transition">
+                    Dang phat
+                  </a>
+                {% else %}
+                  <button class="bg-gray-700 hover:bg-emerald-600 text-white
+                                 text-xs px-3 py-1.5 rounded-lg transition">
+                    Phat
+                  </button>
+                {% endif %}
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="text-gray-500 text-sm mb-6">Khong co camera nao online.</div>
+  {% endif %}
+
+  <!-- Offline cameras -->
+  {% if offline %}
+  <div>
+    <h3 class="text-xs uppercase tracking-widest text-gray-500 mb-2">Offline ({{ offline|length }})</h3>
+    <div class="bg-gray-900/50 border border-gray-800 rounded-xl overflow-hidden">
+      <table class="w-full text-sm">
+        <tbody>
+          {% for d in offline %}
+          <tr class="border-b border-gray-800 last:border-0">
+            <td class="px-4 py-2.5 text-gray-500">{{ dev_name(d) or '(khong ten)' }}</td>
+            <td class="px-4 py-2.5 text-gray-600 font-mono text-xs">{{ dev_ip(d) }}</td>
+            <td class="px-4 py-2.5 text-gray-700 font-mono text-xs">{{ dev_code(d) }}</td>
+            <td class="px-4 py-2.5 text-right">
+              <span class="text-xs text-gray-600">offline</span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

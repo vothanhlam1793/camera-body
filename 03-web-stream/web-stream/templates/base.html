@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Web-Stream{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
+    .flash-error { @apply bg-red-100 border border-red-400 text-red-800 px-4 py-3 rounded mb-4; }
+    .flash-info  { @apply bg-blue-100 border border-blue-400 text-blue-800 px-4 py-3 rounded mb-4; }
+  </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen flex flex-col">
+
+  <!-- Navbar -->
+  <nav class="bg-gray-900 border-b border-gray-800 px-6 py-3 flex items-center justify-between">
+    <a href="/" class="text-lg font-bold tracking-wide text-emerald-400">
+      &#9654; Web-Stream
+    </a>
+    <div class="flex gap-3 items-center">
+      {% if request.endpoint not in ('login',) %}
+        <a href="{{ url_for('devices') }}"
+           class="text-sm text-gray-300 hover:text-white transition">
+          Danh sach camera
+        </a>
+        {% if request.endpoint == 'player' %}
+          <a href="{{ url_for('player') }}"
+             class="text-sm text-emerald-400 hover:text-emerald-300 transition">
+            Dang phat
+          </a>
+        {% endif %}
+        <form action="{{ url_for('logout') }}" method="post" class="inline">
+          <button class="text-sm bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded transition">
+            Dang xuat
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </nav>
+
+  <!-- Flash messages -->
+  <div class="px-6 pt-4">
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}
+      <div class="mb-3 px-4 py-3 rounded border text-sm
+        {% if cat == 'error' %}bg-red-900/60 border-red-600 text-red-200
+        {% else %}bg-blue-900/60 border-blue-600 text-blue-200{% endif %}">
+        {{ msg }}
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- Content -->
+  <main class="flex-1 px-6 py-4">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="text-center text-xs text-gray-600 py-3">
+    Web-Stream &mdash; CyberCity CCTV Viewer
+  </footer>
+</body>
+</html>

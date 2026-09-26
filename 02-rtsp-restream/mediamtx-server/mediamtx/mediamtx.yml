@@ -1,0 +1,15 @@
+# MediaMTX configuration for CyberCity Restream Server
+# Only enable RTSP as requested
+
+rtsp: yes
+rtspAddress: :8554
+
+hls: no
+webrtc: no
+
+# Enable REST API for dynamic path management
+api: yes
+apiAddress: :9997
+
+# Paths will be added dynamically via API
+paths: {}

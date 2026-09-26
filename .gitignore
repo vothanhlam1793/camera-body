@@ -1,0 +1,21 @@
+﻿# Environment-specific CyberCity credentials and local runtime settings
+**/nvl_exporter.ini
+**/config.json
+
+# Generated output and caches
+**/__pycache__/
+**/*.py[cod]
+**/build/
+**/dist/
+**/evidence_export_out/
+**/runtime/
+
+# Bundled/external media binaries and releases are kept locally, not versioned
+**/vendor/
+**/mediamtx/mediamtx.exe
+**/go2rtc.exe
+**/*.zip
+releases/
+
+# Local stream state
+rtsp_last.json

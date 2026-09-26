@@ -1,0 +1,25 @@
+{
+  "cybercity": {
+    "host": "cybercity.example.local",
+    "port": 443,
+    "user": "your-username",
+    "password": "your-password",
+    "mac": "60:E3:2B:C8:E7:04"
+  },
+  "mediamtx": {
+    "exe_path": "mediamtx/mediamtx.exe",
+    "api_url": "http://localhost:9997",
+    "rtsp_port": 8554,
+    "rtsp_address": ":8554"
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8000,
+    "token_refresh_interval": 15
+  },
+  "streams": {
+    "default_channel": 1,
+    "source_rtsp_protocol": "tcp",
+    "source_on_demand": false
+  }
+}

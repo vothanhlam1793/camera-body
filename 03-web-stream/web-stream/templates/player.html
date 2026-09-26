@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% block title %}{{ active.device_name }} - Web-Stream{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+
+  <!-- Camera info -->
+  <div class="flex items-center justify-between mb-4">
+    <div>
+      <h2 class="text-xl font-bold text-white">{{ active.device_name }}</h2>
+      <p class="text-sm text-gray-400 font-mono">
+        {{ active.device_ip }}
+        {% if active.device_ip %}&bull;{% endif %}
+        {{ active.device_code }}
+      </p>
+    </div>
+    <div class="flex gap-2">
+      <!-- Toggle WebRTC / HLS -->
+      <button id="btn-toggle-mode"
+              onclick="toggleMode()"
+              class="text-sm bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg transition">
+        Doi sang HLS
+      </button>
+      <a href="{{ url_for('devices') }}"
+         class="text-sm bg-gray-700 hover:bg-gray-600 px-3 py-1.5 rounded-lg transition">
+        Quay lai
+      </a>
+      <form action="{{ url_for('stop_stream') }}" method="post">
+        <button class="text-sm bg-red-700 hover:bg-red-600 px-3 py-1.5 rounded-lg transition">
+          Dung stream
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Video player -->
+  <div class="bg-black rounded-2xl overflow-hidden shadow-2xl border border-gray-800 mb-4">
+    <video id="video"
+           controls
+           autoplay
+           playsinline
+           muted
+           class="w-full aspect-video"
+           style="max-height: 72vh; background:#000;">
+    </video>
+  </div>
+
+  <!-- Status bar -->
+  <div class="flex items-center gap-3 text-xs text-gray-500 mb-4">
+    <span id="status-dot" class="inline-block w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span>
+    <span id="status-text">Dang ket noi...</span>
+    <span class="text-gray-700">&bull;</span>
+    <span id="mode-badge"
+          class="px-2 py-0.5 rounded text-xs font-mono bg-gray-800 text-gray-400">
+      WebRTC
+    </span>
+    <span class="text-gray-700">&bull;</span>
+    <span id="status-time" class="font-mono"></span>
+  </div>
+
+  <!-- Log console -->
+  <details class="bg-gray-900 border border-gray-800 rounded-xl">
+    <summary class="cursor-pointer px-4 py-2.5 text-xs text-gray-400 hover:text-gray-200 select-none">
+      Log go2rtc
+    </summary>
+    <pre id="log-box"
+         class="px-4 pb-4 pt-2 text-xs font-mono text-gray-400 max-h-48 overflow-y-auto whitespace-pre-wrap break-all">
+Dang tai...
+    </pre>
+  </details>
+</div>
+
+<!-- WebRTC via go2rtc: dung WebRTC HTTP API -->
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.8/dist/hls.min.js"></script>
+<script>
+  const GO2RTC_API  = "{{ go2rtc_api }}";
+  const STREAM_NAME = "{{ stream_name }}";
+  const video       = document.getElementById("video");
+  const statusDot   = document.getElementById("status-dot");
+  const statusText  = document.getElementById("status-text");
+  const modeBadge   = document.getElementById("mode-badge");
+  const btnToggle   = document.getElementById("btn-toggle-mode");
+  const logBox      = document.getElementById("log-box");
+
+  // "webrtc" hoac "hls"
+  let currentMode = "webrtc";
+  let hlsInstance  = null;
+  let pc           = null;
+  let retries      = 0;
+  const MAX_RETRIES = 10;
+
+  // ── WebRTC ────────────────────────────────────────────────────────────────
+  async function startWebRTC() {
+    setStatus("buffering", "Dang ket noi WebRTC...");
+    stopHls();
+    if (pc) { try { pc.close(); } catch(e){} pc = null; }
+
+    try {
+      pc = new RTCPeerConnection({
+        iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+        bundlePolicy: "max-bundle",
+      });
+
+      // Cho phep nhan video + audio
+      pc.addTransceiver("video", { direction: "recvonly" });
+      pc.addTransceiver("audio", { direction: "recvonly" });
+
+      pc.ontrack = (e) => {
+        if (e.streams && e.streams[0]) {
+          if (video.srcObject !== e.streams[0]) {
+            video.srcObject = e.streams[0];
+          }
+        }
+      };
+
+      pc.oniceconnectionstatechange = () => {
+        const s = pc.iceConnectionState;
+        if (s === "connected" || s === "completed") {
+          retries = 0;
+          setStatus("playing", "Dang phat (WebRTC)");
+        } else if (s === "failed" || s === "disconnected") {
+          setStatus("error", "WebRTC that bai, thu lai...");
+          retryWebRTC();
+        }
+      };
+
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+
+      // Gui SDP offer toi go2rtc qua Flask proxy
+      const resp = await fetch(`/api/webrtc?src=${STREAM_NAME}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/sdp" },
+        body: offer.sdp,
+      });
+
+      if (!resp.ok) {
+        throw new Error(`go2rtc tra ve ${resp.status}`);
+      }
+
+      const answerSdp = await resp.text();
+      await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
+
+    } catch (err) {
+      console.warn("WebRTC loi:", err);
+      setStatus("error", `WebRTC loi: ${err.message}`);
+      retryWebRTC();
+    }
+  }
+
+  function retryWebRTC() {
+    if (retries >= MAX_RETRIES) {
+      setStatus("error", "Qua so lan thu. Chuyen sang HLS...");
+      switchToHls();
+      return;
+    }
+    retries++;
+    setStatus("buffering", `Thu lai WebRTC (${retries}/${MAX_RETRIES})...`);
+    setTimeout(startWebRTC, 3000);
+  }
+
+  // ── HLS ───────────────────────────────────────────────────────────────────
+  function startHls() {
+    stopWebRTC();
+    setStatus("buffering", "Dang tai HLS...");
+    modeBadge.textContent = "HLS";
+
+    const hlsUrl = `${GO2RTC_API}/api/stream.m3u8?src=${STREAM_NAME}&mp4`;
+
+    if (Hls.isSupported()) {
+      hlsInstance = new Hls({
+        liveSyncDurationCount: 3,
+        liveMaxLatencyDurationCount: 6,
+        maxBufferLength: 10,
+      });
+      hlsInstance.loadSource(hlsUrl);
+      hlsInstance.attachMedia(video);
+      hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
+        retries = 0;
+        setStatus("playing", "Dang phat (HLS)");
+        video.play().catch(() => {});
+      });
+      hlsInstance.on(Hls.Events.ERROR, (e, data) => {
+        if (data.fatal) {
+          setStatus("error", "HLS loi, thu lai...");
+          setTimeout(startHls, 4000);
+        }
+      });
+    } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      // Safari native HLS
+      video.src = hlsUrl;
+      video.play().catch(() => {});
+      setStatus("playing", "Dang phat (HLS - native)");
+    } else {
+      setStatus("error", "Trinh duyet khong ho tro HLS.");
+    }
+  }
+
+  function stopHls() {
+    if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+  }
+
+  function stopWebRTC() {
+    if (pc) { try { pc.close(); } catch(e){} pc = null; }
+    if (video.srcObject) { video.srcObject = null; }
+  }
+
+  // ── Toggle mode ───────────────────────────────────────────────────────────
+  function switchToHls() {
+    currentMode = "hls";
+    modeBadge.textContent = "HLS";
+    btnToggle.textContent = "Doi sang WebRTC";
+    startHls();
+  }
+
+  function switchToWebRTC() {
+    currentMode = "webrtc";
+    modeBadge.textContent = "WebRTC";
+    btnToggle.textContent = "Doi sang HLS";
+    retries = 0;
+    startWebRTC();
+  }
+
+  function toggleMode() {
+    if (currentMode === "webrtc") switchToHls();
+    else switchToWebRTC();
+  }
+
+  // ── Status helpers ────────────────────────────────────────────────────────
+  function setStatus(state, text) {
+    statusText.textContent = text;
+    statusDot.className = "inline-block w-2 h-2 rounded-full ";
+    if      (state === "playing")  statusDot.className += "bg-emerald-400";
+    else if (state === "error")    statusDot.className += "bg-red-400";
+    else                           statusDot.className += "bg-yellow-400 animate-pulse";
+  }
+
+  // ── Poll /status ──────────────────────────────────────────────────────────
+  function pollStatus() {
+    fetch("/status").then(r => r.json()).then(data => {
+      if (data.logs && data.logs.length) {
+        logBox.textContent = data.logs.join("\n");
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+    }).catch(() => {});
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  document.getElementById("status-time").textContent = new Date().toLocaleTimeString("vi-VN");
+  setInterval(() => {
+    document.getElementById("status-time").textContent = new Date().toLocaleTimeString("vi-VN");
+  }, 1000);
+
+  // Khoi dong WebRTC ngay
+  startWebRTC();
+  setInterval(pollStatus, 5000);
+  pollStatus();
+</script>
+{% endblock %}

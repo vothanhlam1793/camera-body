@@ -1,0 +1,17 @@
+# go2rtc config - tu dong sinh boi web-stream app
+# File nay se bi ghi de boi app.py khi them/xoa stream
+# KHONG sua tay - dung giao dien web tai http://localhost:5000
+
+api:
+  listen: "127.0.0.1:1984"
+
+rtsp:
+  listen: "127.0.0.1:8554"
+
+webrtc:
+  listen: ":8555"
+
+log:
+  level: warn
+
+streams: {}
